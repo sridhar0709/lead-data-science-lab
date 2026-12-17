@@ -8,21 +8,13 @@ Three reproducible decision studies using synthetic data. Thresholds are illustr
 | Pilot the demand forecast | Ridge regression reduced daily mean absolute error from 13.33 to 9.85 units and beat the weekly baseline in all five windows. | Run in shadow mode and check stockouts and surplus separately before adjusting inventory. |
 | Pause automated scoring | ROC AUC fell from 0.826 to 0.534 and Brier loss rose from 0.160 to 0.366. | Switch to manual review, check inputs and label quality, and validate a replacement on a later cohort. |
 
-## Reproduce
+## Independent projects
 
-Use an isolated Python environment. Run these commands in this directory.
-
-    python -m pip install -r requirements.txt
-    python studies.py
-    python -m unittest -v
-
-[Full metrics](results.json) include both treatment groups, the five forecast folds and the two monitoring cohorts. Each function in [studies.py](studies.py) takes a seed for sensitivity analysis.
-
-## Assumptions and controls
-
-- Experiment — independent Bernoulli outcomes with fixed sample size. Check the 50/50 split using an exact binomial test at 1%. The unpooled normal interval assumes large groups. Real deployment needs complaint and retention guardrails.
-- Forecast — 420 simulated days, a linear trend and weekly seasonality. Each 28-day test block uses only earlier observations for fitting. The baseline repeats the last observed week. Pilot requires four wins and at least 10% lower mean error. Holidays and promotions are absent.
-- Monitoring — independent training, reference and live cohorts. The simulation shifts both an input and its relationship to the label. A shift above half a training standard deviation triggers investigation. AUC loss above 0.05 triggers a pause once outcomes arrive. Input drift alone cannot establish performance loss.
-
+- [Offer experiment](https://github.com/sridhar0709/offer-experiment)
+- [Demand forecasting](https://github.com/sridhar0709/demand-forecasting)
+- [Model drift monitoring](https://github.com/sridhar0709/model-drift-monitoring)
 ## Interactive review
-Open review.html locally in a browser to change contribution, offer cost, required forecast improvement and the monitoring threshold. The file embeds the metrics so it works offline. Rerunning studies.py updates the embedded results.
+
+Open review.html in a browser. The dashboard works offline, including all four adjustable assumptions. Run **node test_review.cjs** to check the default and alternative decisions.
+
+To refresh the snapshot, clone the three linked repositories alongside this directory. Run study.py in each repository using its own requirements, then **python refresh.py** here. The dashboard reads the three local results.json files. No network or credentials are required for the refresh.
