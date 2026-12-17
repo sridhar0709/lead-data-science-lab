@@ -60,3 +60,8 @@ def monitor(seed=712):
 if __name__=='__main__':
     out=Path(__file__).parent/'results.json'
     out.write_text(json.dumps({f.__name__:f() for f in (experiment,forecast,monitor)},indent=2)+'\n')
+    import re
+    review = out.with_name("review.html")
+    html = review.read_text(encoding="utf-8")
+    html = re.sub(r"const data=.*?;\nconst el=",lambda _: "const data="+out.read_text().strip()+";\nconst el=",html,flags=re.S)
+    review.write_text(html,encoding="utf-8")

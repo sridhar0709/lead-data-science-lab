@@ -1,0 +1,11 @@
+const fs=require("node:fs"),assert=require("node:assert/strict"),vm=require("node:vm");
+const page=fs.readFileSync(__dirname+"/review.html","utf8");
+const fields={};
+for(const [,id,value] of page.matchAll(/<input id="(\w+)"[^>]*value="([^"]+)"/g)) fields[id]={value};
+const document={getElementById:id=>fields[id]??={}};
+vm.runInNewContext(page.match(/<script>([\s\S]+)<\/script>/)[1],{document});
+const decisions=()=>[fields.offer.textContent,fields.pilot.textContent,fields.status.textContent];
+assert.deepEqual(decisions(),["Hold","Pilot","Pause and investigate"]);
+fields.cost.value=".01";fields.target.value="40";fields.loss.value=".35";fields.panel.oninput();
+assert.deepEqual(decisions(),["Roll out","Keep baseline","Continue with review"]);
+console.log("Default and alternative decisions passed");

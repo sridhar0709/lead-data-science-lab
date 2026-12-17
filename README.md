@@ -23,3 +23,6 @@ Use an isolated Python environment. Run these commands in this directory.
 - Experiment — independent Bernoulli outcomes with fixed sample size. Check the 50/50 split using an exact binomial test at 1%. The unpooled normal interval assumes large groups. Real deployment needs complaint and retention guardrails.
 - Forecast — 420 simulated days, a linear trend and weekly seasonality. Each 28-day test block uses only earlier observations for fitting. The baseline repeats the last observed week. Pilot requires four wins and at least 10% lower mean error. Holidays and promotions are absent.
 - Monitoring — independent training, reference and live cohorts. The simulation shifts both an input and its relationship to the label. A shift above half a training standard deviation triggers investigation. AUC loss above 0.05 triggers a pause once outcomes arrive. Input drift alone cannot establish performance loss.
+
+## Interactive review
+Open review.html locally in a browser to change contribution, offer cost, required forecast improvement and the monitoring threshold. The file embeds the metrics so it works offline. Rerunning studies.py updates the embedded results.

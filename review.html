@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Decision review | Synthetic experiments</title>
+<style>
+body{margin:auto;padding:4vw;max-width:1030px;background:#f3f4ef;color:#182d31;font:17px/1.55 system-ui}h1{font-size:clamp(38px,6vw,74px);letter-spacing:-.06em;line-height:1;margin:28px 0}small{font-weight:bold;letter-spacing:.1em;color:#116650}section{background:white;border-top:4px solid #0c6959;padding:24px;margin:26px 0;display:grid;grid-template-columns:1.25fr 1fr;gap:24px}h2{margin-top:0;letter-spacing:-.04em}label{display:block;font-weight:600}input{display:block;width:100%;accent-color:#147763;margin:13px 0 22px}aside{padding:20px;background:#e2f2eb;border-radius:5px}strong{display:block;font-size:32px;letter-spacing:-.04em}button{padding:12px 24px;background:#124b47;color:white;border:0;cursor:pointer;font-size:16px}a{color:inherit}@media(max-width:650px){section{display:block}}
+</style>
+<main><small>DECISION REVIEW / SYNTHETIC STUDIES</small><h1>When would you<br>change your mind?</h1><p>Adjust business assumptions while holding the simulated results fixed. Each recommendation follows an explicit rule.</p>
+<form id="panel">
+<section><div><h2>01 &nbsp; Launch the offer?</h2>
+<label>Contribution per conversion · $<output id="marginValue"></output><input id="margin" type="range" min="1" max="100" value="25"></label>
+<label>Offer cost per person · $<output id="costValue"></output><input id="cost" type="range" min="0" max="1" step=".01" value=".15"></label></div>
+<aside aria-live="polite"><strong id="offer"></strong><p id="profit"></p>Roll out only when the lower 95% confidence bound for conversion lift covers the cost. The allocation check passed.</aside></section>
+<section><div><h2>02 &nbsp; Pilot the forecast?</h2><label>Minimum error reduction · <output id="targetValue"></output>%<input id="target" type="range" min="0" max="50" value="10"></label>Five rolling windows of 28 days each. The model must also win at least four.</div>
+<aside aria-live="polite"><strong id="pilot"></strong><p id="gain"></p>Track stockouts and surplus separately in the pilot.</aside></section>
+<section><div><h2>03 &nbsp; Pause the model?</h2><label>Maximum ROC AUC loss · <output id="lossValue"></output><input id="loss" type="range" min=".01" max=".4" step=".01" value=".05"></label>The input distribution shifted, so investigate even if scoring continues.</div>
+<aside aria-live="polite"><strong id="status"></strong><p id="drop"></p>Verify labels and compare a replacement on a later cohort before switching.</aside></section>
+<button type="reset">Reset assumptions</button> &nbsp; <a href="results.json">Review raw metrics</a></form></main>
+<script>
+const data={
+  "experiment": {
+    "users": [
+      19964,
+      20036
+    ],
+    "conversion": [
+      0.11801242236024845,
+      0.1303154322220004
+    ],
+    "split_p": 0.7225900754922412,
+    "lift": 0.012303009861751951,
+    "interval": [
+      0.005841028085984321,
+      0.01876499163751958
+    ],
+    "net_per_user": 0.15757524654379876,
+    "decision": "Hold"
+  },
+  "forecast": {
+    "folds": [
+      [
+        9.43065831969896,
+        16.214285714285715
+      ],
+      [
+        10.260555658232732,
+        12.25
+      ],
+      [
+        10.298240290265593,
+        12.785714285714286
+      ],
+      [
+        9.4453511901973,
+        12.357142857142858
+      ],
+      [
+        9.82100287365846,
+        13.035714285714286
+      ]
+    ],
+    "model_mae": 9.851161666410608,
+    "baseline_mae": 13.328571428571431,
+    "wins": 5,
+    "decision": "Pilot"
+  },
+  "monitor": {
+    "reference": {
+      "auc": 0.8255197693643038,
+      "brier": 0.1602545150196065,
+      "feature_shift": 0.0048702276629817845
+    },
+    "current": {
+      "auc": 0.5339775950131901,
+      "brier": 0.3659388546576362,
+      "feature_shift": 0.9774523255882187
+    },
+    "drift_alert": true,
+    "decision": "Pause and investigate"
+  }
+};
+const el=id=>document.getElementById(id);
+function refresh(){
+ const [m,c,t,l]=["margin","cost","target","loss"].map(id=>{el(id+"Value").textContent=el(id).value;return Number(el(id).value)});
+ const {experiment:e,forecast:f,monitor:d}=data;
+ const fmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:3});
+ el("offer").textContent=e.split_p<.01?"Investigate allocation":e.interval[0]*m>c?"Roll out":"Hold";
+ el("profit").textContent="Expected net per person "+fmt.format(e.lift*m-c)+". Lower bound "+fmt.format(e.interval[0]*m-c)+".";
+ const improvement=100*(1-f.model_mae/f.baseline_mae);
+ el("pilot").textContent=f.wins>=4&&improvement>t?"Pilot":"Keep baseline";
+ el("gain").textContent=improvement.toFixed(1)+"% lower mean absolute error. Won "+f.wins+" of 5 windows.";
+ const delta=d.reference.auc-d.current.auc;
+ el("status").textContent=delta>l?"Pause and investigate":"Continue with review";
+ el("drop").textContent="Observed ROC AUC loss "+delta.toFixed(3)+".";
+}
+el("panel").oninput=refresh;
+el("panel").onreset=()=>requestAnimationFrame(refresh);
+refresh();
+</script></html>
+
